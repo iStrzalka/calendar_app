@@ -1,0 +1,8 @@
+thumbnails/*
+uploads/*
+data/*
+
+!__init__.py
+
+venv/
+

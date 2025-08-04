@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}{{ date }} - Media Journal{% endblock %}
+
+{% block header %}
+<div class="day-header" style="gap: 0;">
+    <span class="day-header-group" style="display: inline-flex; align-items: center;">
+        <input type="text" id="day-title" placeholder="Add a title for this day..." value="{{ day_data.title }}" class="title-input">
+        <span class="day-date-badge">{{ date }}</span>
+        <button id="save-title" class="btn btn-sm save-title-btn">Save Title</button>
+    </span>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary day-back-btn">Back to Calendar</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="day-view">
+    <div class="day-content">
+        <div class="tabs">
+            <button class="tab-button active" data-tab="gallery">Gallery</button>
+            <button class="tab-button" data-tab="notes">Notes</button>
+        </div>
+
+        <div class="tab-content active" id="gallery-tab">
+            <div class="upload-area" id="upload-area">
+                <div class="upload-text">
+                    <p>Drag and drop files here or click to select</p>
+                    <input type="file" id="file-input" multiple accept="image/*,video/*" style="display: none;">
+                </div>
+                <div class="upload-progress" id="upload-progress" style="display: none;">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                    <span class="progress-text" id="progress-text">Uploading...</span>
+                </div>
+            </div>
+
+            <div class="gallery" id="gallery">
+                {% for media in day_data.media %}
+                <div class="media-item" data-filename="{{ media.filename }}">
+                    {% if media.is_image %}
+                        <div class="media-wrapper">
+                            <img src="{{ url_for('thumbnail_file', filename='thumb_' + media.filename) }}" 
+                                 alt="{{ media.original_name }}"
+                                 onclick="openMediaViewer('{{ url_for('uploaded_file', filename=media.filename) }}', '{{ media.original_name }}', true)">
+                            <div class="media-hover-actions">
+                                <button class="hover-btn set-representative" 
+                                        data-filename="{{ media.filename }}"
+                                        title="Set as representative"
+                                        {% if day_data.representative_image == media.filename %}data-active="true"{% endif %}>
+                                    ⭐
+                                </button>
+                                <button class="hover-btn delete-media" 
+                                        data-filename="{{ media.filename }}"
+                                        title="Delete">
+                                    🗑️
+                                </button>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="media-wrapper">
+                            <video controls>
+                                <source src="{{ url_for('uploaded_file', filename=media.filename) }}" type="video/mp4">
+                                Your browser does not support the video tag.
+                            </video>
+                            <div class="media-hover-actions">
+                                <button class="hover-btn delete-media" 
+                                        data-filename="{{ media.filename }}"
+                                        title="Delete">
+                                    🗑️
+                                </button>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="tab-content" id="notes-tab">
+            <div class="notes-container">
+                <div class="notes-actions">
+                    <button id="edit-notes" class="btn btn-primary">Edit</button>
+                    <button id="save-notes" class="btn btn-success" style="display: none;">Save</button>
+                    <button id="cancel-notes" class="btn btn-secondary" style="display: none;">Cancel</button>
+                </div>
+                
+                <div class="notes-content">
+                    <div id="notes-editor" style="display: none;">
+                        <div class="editor-layout">
+                            <div class="gallery-sidebar">
+                                <h4>Images & Videos</h4>
+                                <div class="sidebar-gallery">
+                                    {% for media in day_data.media %}
+                                    <div class="sidebar-media-item" data-filename="{{ media.filename }}" title="{{ media.original_name }}">
+                                        {% if media.is_image %}
+                                            <img src="{{ url_for('thumbnail_file', filename='thumb_' + media.filename) }}" 
+                                                 alt="{{ media.original_name }}">
+                                        {% else %}
+                                            <div class="video-thumbnail">📹</div>
+                                        {% endif %}
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="editor-main">
+                                <textarea id="notes-textarea" placeholder="Write your notes in Markdown...">{{ day_data.notes }}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="notes-preview" class="notes-preview">
+                        <!-- Rendered markdown will go here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Media Viewer Modal -->
+<div id="media-viewer" class="modal media-modal">
+    <div class="modal-content media-modal-content">
+        <button class="modal-close">&times;</button>
+        <div id="media-container"></div>
+    </div>
+</div>
+
+<script>
+    window.dayDate = '{{ date }}';
+    window.dayData = {{ day_data|tojson }};
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/day.js') }}"></script>
+{% endblock %}

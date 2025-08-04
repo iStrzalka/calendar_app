@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+
+{% block title %}{{ outing.name }} - Media Journal{% endblock %}
+
+{% block header %}
+<div class="outing-header" style="gap: 0;">
+    <span class="outing-name-edit-group" style="display: inline-flex; align-items: center;">
+        <span id="outing-name-display">{{ outing.name }}</span>
+        <input type="text" id="outing-name-edit" value="{{ outing.name }}" style="display: none;" class="title-input">
+        <button id="edit-outing-name" class="btn btn-sm">Edit</button>
+        <button id="save-outing-name" class="btn btn-sm btn-success" style="display: none;">Save</button>
+        <button id="cancel-outing-name" class="btn btn-sm btn-secondary" style="display: none;">Cancel</button>
+    </span>
+    <span class="outing-day-count">{{ outing.start_date }} - {{ outing.end_date }} ({{ outing.days|length }} days)</span>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">Back to Calendar</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="outing-view">
+    <div class="outing-content">
+        <div class="tabs">
+            <button class="tab-button active" data-tab="days">Days</button>
+            <button class="tab-button" data-tab="gallery">Gallery</button>
+            <button class="tab-button" data-tab="notes">Notes</button>
+        </div>
+
+        <div class="tab-content active" id="days-tab">
+            <div class="days-grid">
+                {% for date in outing.days %}
+                <div class="day-card" data-date="{{ date }}">
+                    <div class="day-header">
+                        <h4>{{ date }}</h4>
+                        {% if days.get(date) and days[date].get('title') %}
+                        <p class="day-title">{{ days[date].title }}</p>
+                        {% endif %}
+                    </div>
+                    <div class="day-preview">
+                        {% if days.get(date) and days[date].get('representative_image') %}
+                        <img src="{{ url_for('thumbnail_file', filename='thumb_' + days[date].representative_image) }}" 
+                             alt="Representative image for {{ date }}" class="day-representative">
+                        {% endif %}
+                        <div class="day-stats">
+                            <span>{{ days[date].media|length if days.get(date) and days[date].get('media') else 0 }} files</span>
+                        </div>
+                    </div>
+                    <div class="day-actions">
+                        <a href="{{ url_for('day_view', date=date) }}" class="btn btn-sm">View Day</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="tab-content" id="gallery-tab">
+            <div class="gallery" id="outing-gallery">
+                {% for media in outing_media %}
+                <div class="media-item" data-filename="{{ media.filename }}" data-date="{{ media.date }}">
+                    {% if media.is_image %}
+                        <img src="{{ url_for('thumbnail_file', filename='thumb_' + media.filename) }}" 
+                             alt="{{ media.original_name }}"
+                             onclick="openMediaViewer('{{ url_for('uploaded_file', filename=media.filename) }}', '{{ media.original_name }}', true)">
+                    {% else %}
+                        <video controls>
+                            <source src="{{ url_for('uploaded_file', filename=media.filename) }}" type="video/mp4">
+                            Your browser does not support the video tag.
+                        </video>
+                    {% endif %}
+                    <div class="media-info">
+                        <span class="filename">{{ media.original_name }}</span>
+                        <span class="media-date">{{ media.date }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="tab-content" id="notes-tab">
+            <div class="notes-container">
+                <div class="notes-actions">
+                    <button id="edit-outing-notes" class="btn btn-primary">Edit</button>
+                    <button id="save-outing-notes" class="btn btn-success" style="display: none;">Save</button>
+                    <button id="cancel-outing-notes" class="btn btn-secondary" style="display: none;">Cancel</button>
+                </div>
+                
+                <div class="notes-content">
+                    <div id="outing-notes-editor" style="display: none;">
+                        <div class="editor-layout">
+                            <div class="gallery-sidebar">
+                                <h4>Images & Videos</h4>
+                                <div class="sidebar-gallery">
+                                    {% for media in outing_media %}
+                                    <div class="sidebar-media-item" data-filename="{{ media.filename }}" 
+                                         data-date="{{ media.date }}" title="{{ media.original_name }} ({{ media.date }})">
+                                        {% if media.is_image %}
+                                            <img src="{{ url_for('thumbnail_file', filename='thumb_' + media.filename) }}" 
+                                                 alt="{{ media.original_name }}">
+                                        {% else %}
+                                            <div class="video-thumbnail">📹</div>
+                                        {% endif %}
+                                        <div class="media-date-label">{{ media.date }}</div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="editor-main">
+                                <textarea id="outing-notes-textarea" placeholder="Write your outing notes in Markdown...">{{ outing.notes }}</textarea>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="outing-notes-preview" class="notes-preview">
+                        <!-- Rendered markdown will go here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Media Viewer Modal -->
+<div id="media-viewer" class="modal media-modal">
+    <div class="modal-content media-modal-content">
+        <button class="modal-close">&times;</button>
+        <div id="media-container"></div>
+    </div>
+</div>
+
+<script>
+    window.outingId = '{{ outing_id }}';
+    window.outingData = {{ outing|tojson }};
+    window.outingMedia = {{ outing_media|tojson }};
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/outing.js') }}"></script>
+{% endblock %}
